@@ -14,6 +14,17 @@ class Day10Test < Minitest::Test
     assert_equal 0b1111, (1 << 4) -1
   end
 
+  def test_integer()
+    assert 2.integer?
+    assert 0.0 == (2.0 % 1.0)
+    x = 0.5
+    assert !x.integer?
+    x *=2.0
+    assert 0.0 == (x % 1.0)
+    x = 3
+    assert 0.0 == (x % 1.0)
+  end
+
   def test_count_bits()
     bits = 0
     x = 0b0111010011
@@ -24,6 +35,21 @@ class Day10Test < Minitest::Test
       x = x >> 1
     end
     assert_equal 6, bits
+  end
+
+  def test_hash()
+    x = {
+      1 => 2,
+      2 => 3,
+      4 => 5,
+    }
+    assert_equal 28, x.map{|k,v| k*v}.sum
+    l = [19, 231, 24]
+    h = l.each.map{|x| return x, 0}.to_h
+    assert h.key?(19)
+    assert_equal 0, h[19]
+    assert_equal 0, h[231]
+    assert_equal 0, h[24]
   end
 
   def test_substr()
@@ -205,38 +231,30 @@ class Day10Test < Minitest::Test
     assert_equal 12, red.tableau[-2][-1]
   end
 
-  def test_pivot3()
-    red = Red.new
-    red.buttons, red.jolts = Day10.parse_line2("[.###.#] (0,1,2,3,4) (0,3,4) (0,1,2,4,5) (1,2) {10,11,11,5,10,5}")
-    red.setup_tableau
-    # red.tprint()
-    while true do
-      pr, pc = red.find_pivot
-      r = red.reduce(pr, pc)
-      # red.tprint()
-      if r == 0
-        break
-      end
-    end
-    assert_equal 11, red.tableau[-2][-1]
-    assert_equal 0, red.tableau[-1][-1]
-  end
+  
 
-  def test_pivot4()
-    red = Red.new
-    red.buttons, red.jolts = Day10.parse_line2 "[.###.#..] (0,2,3,4,6,7) (1,2,4,5,6) (1,3,4,5,7) (0,2,4) (4,7) (0,1,4,6) (1,2,3,4,5,7) (2,4,7) {29,44,42,26,66,27,30,36}"
-    red.setup_tableau
-    # red.tprint()
-    while true do
-      pr, pc = red.find_pivot
-      r = red.reduce(pr, pc)
-      # red.tprint()
-      if r == 0
+  def test_loop()
+    maxC = 3
+    b = {3 => 0, 5 => 0, 7 => 0}
+    n = 0
+    while true
+      n += 1
+      # print("#{b}\n")
+      # reached the end
+      if b.values.all?{|x| x == maxC - 1 }
         break
       end
+      # advance solution once
+      for c in b.keys
+        b[c] += 1
+        if b[c] < maxC
+          break
+        else
+          b[c] = 0
+        end
+      end
     end
-    assert_equal 66, red.tableau[-2][-1]
-    assert_equal 0, red.tableau[-1][-1]
+    assert_equal 27, n
   end
 
   def test_solving()
@@ -246,11 +264,13 @@ class Day10Test < Minitest::Test
     # red.tprint()
     
     r = 0
+    free_cols = []
     for c in (0...red.bn) do
       r2 = red.find_nonzero(r, c)
       if r2 == nil
-        # print("Couldn't find a zero")
+        # print("Couldn't find a nonzero")
         # red.tprint()
+        free_cols.push(c)
         next
       end
 
@@ -262,19 +282,95 @@ class Day10Test < Minitest::Test
       # red.tprint()
       r += 1
     end
-    # Initial solution - still bound variables
-    # TODO can I find a pivot for minimization
-    pr, pc = red.find_pivot(-2) # On second to last row (objective)
-    # print("pr, pc = #{pr}, #{pc}\n")
-    # red.reduce(pr, pc)
-    # red.tprint()
+    # red.tprint
+    
+    # Test solution
+    sol = red.solution({6 => 0, 9=>0})
+    assert_equal [12, 17, 17, 7, 180, -1, 0, 14, 11, 0], sol
+    sol = red.solution({6 => 10, 9=>12})
+    assert_equal [13, 5, 17, 18, 169, 11, 10, 2, -1, 12], sol
 
-    # TODO can I find a pivot for minimization
-    pr, pc = red.find_pivot(-2) # On second to last row (objective)
-    # print("pr, pc = #{pr}, #{pc}\n")
-    red.reduce(pr, pc)
-    # red.tprint()
+    # Brute force the free variables.
+    # Each var cannot exceed any of the constants
+    minC = [214,221,33,36,226,204,203,217].min
+    best_sol = nil
+    min_cost = nil
+    fvars = free_cols.each.map{|c| [c, 0]}.to_h
+    n = 0
+    while true
+      n += 1
+      # print("#{fvars}\n")
+      sol = red.solution(fvars)
+      # discard negatives / non-integers
+      if sol.all?{|x| x >= 0} && sol.all?{|x| x % 1.0 == 0.0}
+        cost = sol.sum
+        if min_cost == nil || cost < min_cost
+          min_cost = cost
+          best_sol = sol
+        end
+      end
+      # reached the end
+      if fvars.values.all?{|x| x == minC - 1 }
+        break
+      end
+      # advance solution once
+      for c in fvars.keys
+        fvars[c] += 1
+        # print("  #{fvars} c=#{c} #{fvars[c]}\n")
+        if fvars[c] < minC
+          break
+        else
+          fvars[c] = 0
+        end
+      end
+    end
+    # print("Best sol=#{best_sol}, cost=#{min_cost}")
+    assert_equal 252, min_cost.to_i
+    assert_equal minC*minC, n
 
+  end
+
+  def test_find_minimum()
+    red = Red.new
+    red.buttons, red.jolts = Day10.parse_line2 "[###.#...] (3,4,6) (1,2,3,4,5,7) (0,1,2,4) (0,1,3,5,7) (0,1,4,5,6,7) (0,2,7) (4,6) (7) (0,6) (1,4,5,6,7) {214,221,33,36,226,204,203,217}"
+    best_sol, min_cost = Day10.find_minimum(red)
+    # red.tprint
+    # print("Best sol = #{best_sol}\n")
+    assert_equal 252, min_cost
+    assert red.verify_solution(best_sol)
+  end
+
+  def test_find_minimum2()
+    red = Red.new
+    red.buttons, red.jolts = Day10.parse_line2("[.###.#] (0,1,2,3,4) (0,3,4) (0,1,2,4,5) (1,2) {10,11,11,5,10,5}")
+    best_sol, min_cost = Day10.find_minimum(red)
+    # print("Best sol = #{best_sol}\n")
+    assert_equal 11, min_cost
+  end
+
+  def test_find_minimum3()
+    red = Red.new
+    red.buttons, red.jolts = Day10.parse_line2 "[.###.#..] (0,2,3,4,6,7) (1,2,4,5,6) (1,3,4,5,7) (0,2,4) (4,7) (0,1,4,6) (1,2,3,4,5,7) (2,4,7) {29,44,42,26,66,27,30,36}"
+    best_sol, min_cost = Day10.find_minimum(red)
+    # print("Best sol = #{best_sol}\n")
+    assert_equal 66, min_cost
+  end
+
+  def test_find_minimum4()
+    red = Red.new
+    red.buttons, red.jolts = Day10.parse_line2 "[..##...] (0,1,2,5,6) (1,2,4,6) (0,1,3,5,6) (0,5) (1,3,5,6) (0,1,2,3,4,6) (5,6) (4,5) {34,37,14,35,29,64,55}"
+    best_sol, min_cost = Day10.find_minimum(red)
+    # red.tprint
+    # print("Best sol = #{best_sol}\n")
+    assert_equal 76, min_cost
+  end
+
+  def test_find_minimum5()
+    red = Red.new
+    red.buttons, red.jolts = Day10.parse_line2 "[#....##.#.] (5,6,8) (0,2,5,6,7,9) (1,3,5,6,7,9) (1,2,7,9) (1,2,4,5,6,7,8,9) (2,8) (0,2,3,5,6,7,8,9) (0,4,5,9) (4,5,8) (4,5) (0,2,3,4,5,7,8,9) (0) (1,2,3,4,5,6,7,8) {49,233,86,233,57,297,253,271,72,271}"
+    best_sol, min_cost = Day10.find_minimum(red)
+    print("Best sol = #{best_sol}\n")
+    print("min_cost = #{min_cost}\n")
   end
 
 end

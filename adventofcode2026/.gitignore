@@ -1,0 +1,7 @@
+# Ignore everything...
+*
+# ...except directories (so git can descend into them)
+!*/
+# ...and C++ sources
+!*.cpp
+!.gitignore

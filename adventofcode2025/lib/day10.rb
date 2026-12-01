@@ -139,6 +139,40 @@ class Red
     print("\n")
     @tableau.each { |r| print("#{r.map{|c| c.to_f.to_s.rjust(5)}.join(" ")}\n") }
   end
+
+  # Find a solution given the value of free variables (a Hash i -> vali for each bi that's still free)
+  def solution(free_vars)
+    # Express solution as Bound Vars = C - FreeVars x (Free Cols)
+    sol = []
+    for c in (0...@bn)
+      if free_vars.key?(c)
+        bi = free_vars[c]
+      else
+        # Find the only 1 in column for Bi
+        r = (0...@jn).select{|i| @tableau[i][c] == 1}.first
+        # Get the constant
+        bi = @tableau[r][-1]
+        # Substract the free variables
+        x = free_vars.map{|fc, fv| @tableau[r][fc] * fv}.sum
+        bi -= x
+      end
+      sol.push(bi)
+    end
+    return sol
+  end
+
+  # Compare against the jolts array
+  def verify_solution(sol)
+    res = Array.new(@jn, 0)
+    sol.each_with_index do |b, i|
+      button = @buttons[i]
+      for x in button
+        res[x] += b
+      end
+    end
+    # print("res = #{res}\n")
+    return res == @jolts
+  end
 end
 
 
@@ -197,13 +231,88 @@ module Day10
       m
     }
   end
-  
+
+  def self.find_minimum(red)
+    red.setup_tableau
+    # 1st part Gaussian reduction
+    r = 0
+    free_cols = []
+    for c in (0...red.bn) do
+      r2 = red.find_nonzero(r, c)
+      if r2 == nil
+        # print("c = #{c} Couldn't find a nonzero")
+        # red.tprint()
+        free_cols.push(c)
+        next
+      end
+      # if different - swap
+      if r2 != r
+        red.swap_rows(r2, r)
+      end
+      red.reduce(r, c)
+      
+      r += 1
+    end
+    # red.tprint()
+    # 2nd part brute-force free variables
+    # Each var cannot exceed the max of the constants
+    maxC = red.jolts.max + 1
+    # Brute force the free variables.
+    best_sol = nil
+    min_cost = nil
+    fvars = free_cols.each.map{|c| [c, 0]}.to_h
+    print("freevars = #{free_cols}, maxC=#{maxC}, iterations = #{maxC**fvars.length}\n")
+    # No free variables
+    if free_cols.empty?
+      sol = red.solution({})
+      cost = sol.sum
+      return sol, cost
+    end
+    n = 0
+    while n < 1000000
+      n += 1
+      # print("#{fvars}\n")
+      sol = red.solution(fvars)
+      # discard negatives / non-integers
+      if sol.all?{|x| x >= 0} && sol.all?{|x| x % 1.0 == 0.0}
+        cost = sol.map(&:to_i).sum
+        if min_cost == nil || cost < min_cost
+          min_cost = cost
+          best_sol = sol.map(&:to_i)
+          # TODO break on first solution
+          # break
+        end
+      end
+      # reached the end
+      if fvars.values.all?{|x| x == maxC - 1 }
+        break
+      end
+      # advance solution once
+      for c in fvars.keys
+        fvars[c] += 1
+        # print("  #{fvars} c=#{c} #{fvars[c]}\n")
+        if fvars[c] < maxC
+          break
+        else
+          fvars[c] = 0
+        end
+      end
+    end
+    return best_sol, min_cost
+  end    
+
   def self.part2(lines)
     reds = self.parse_input2(lines)
     s = 0
     reds.each_with_index do |red, i|
-      red.setup_tableau
-      # TODO
+      best_sol, min_cost = self.find_minimum(red)
+      if min_cost == nil
+        print("SOlution not found for:\n")
+        print(lines[i])
+        print("\n")
+      else
+        s += min_cost
+      end
     end
     return s
   end
