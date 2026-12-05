@@ -1,6 +1,6 @@
 #define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
 #include "../doctest.h"
-#include "day1.h"   // or the functions moved out of part1.cpp
+#include "day4.h"   // or the functions moved out of part1.cpp
 
 TEST_CASE("shortest_repeat_seq") {
     CHECK(shortest_repeat_seq(std::vector<char> {'a', 'b', 'a', 'b'}, 2) == 2);
