@@ -4,4 +4,5 @@
 !*/
 # ...and C++ sources
 !*.cpp
+!*.h
 !.gitignore
