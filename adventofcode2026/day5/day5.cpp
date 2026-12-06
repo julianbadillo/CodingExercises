@@ -6,6 +6,7 @@
 #include <set>
 #include <algorithm>
 #include <regex>
+#include <queue>
 
 using namespace std;
 
@@ -133,4 +134,52 @@ int all_combinations(const string &line)
     for (int n : numbers)
         r += n;
     return r;
+}
+
+string apply_operation_round(const string &current, const string &op)
+{
+    string res = apply_operation(current, op);
+    // round
+    if (res.length() <= 4)
+        return res;
+    return current;
+}
+
+long bfs_combinations(const string &line)
+{
+    vector<string> ops;
+    stringstream ss(line);
+    string word;
+    // spliting string
+    while (ss >> word)
+        ops.push_back(word);
+
+    set<int> numbers;
+    queue<int> q;
+    q.push(0);
+    while (!q.empty())
+    {
+        int current = q.front();
+        q.pop();
+        // if already in the set
+        if (numbers.find(current) != numbers.end())
+            continue;
+        numbers.insert(current);
+        string current_s = to_string(current);
+
+        // apply all operations to current
+        for (auto op : ops)
+        {
+            string next_s = apply_operation_round(to_string(current), op);
+            int next = stoi(next_s);
+            // not existing
+            if (numbers.find(next) == numbers.end())
+                q.push(next);
+        }
+    }
+    cout << "set size = " << numbers.size() << endl;
+    long s = 0;
+    for (int n : numbers)
+        s += n;
+    return s;
 }

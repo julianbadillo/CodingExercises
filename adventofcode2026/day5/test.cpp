@@ -81,3 +81,8 @@ TEST_CASE("string_split")
     ss >> w;
     CHECK(w == "string");
 }
+
+TEST_CASE("apply_operation_round"){
+    CHECK(apply_operation_round("4096", "[*2]") == "8192");
+    CHECK(apply_operation_round("8192", "[*2]") == "8192");
+}
