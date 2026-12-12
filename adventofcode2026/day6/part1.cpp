@@ -16,7 +16,10 @@ int main()
         lines.push_back(line);
     }
     auto graph = parse_graph(lines);
-    cout << graph.size() << endl;
+    cout << "size = " << graph.size() << endl;
     auto grid = rebuild_grid(graph);
+    int R = grid.size();
+    int C = grid[0].size();
+    cout << "result = " << grid[R / 2][C / 2] << endl;
 }
 #endif
