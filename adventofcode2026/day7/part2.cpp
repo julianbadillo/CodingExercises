@@ -16,8 +16,12 @@ int main()
     {
         lines.push_back(line);
     }
-    map<string, Instruction> graph = build_instructions(lines);
-    for (auto kv: graph)
-        eval_dfs(graph, kv.first);
+    map<string, Var> all_vars = build_vars_graph(lines);
+    eval_all_bfs(all_vars);
+    // print all
+    for (auto &kv : all_vars)
+    {
+        cout << kv.second.toString() << " " << kv.second.edges.size() << endl;
+    }
 }
 #endif
