@@ -40,8 +40,10 @@ public:
     std::vector<Robot> robots;
     std::vector<std::string> grid;
     std::vector<int> dist_to_s;
+    int total_dist;
     Region(const std::vector<std::string> &lines, int start, int end);
     void dfs();
+    void dfs_all_robots();
 };
 
 std::vector<Region> parse_input(const std::vector<std::string> &lines);
